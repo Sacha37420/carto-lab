@@ -149,7 +149,7 @@
         <div class="bar"><div class="fill" [style.width.%]="cur.progress"></div></div>
         <p class="msg">{{ cur.message || '…' }}</p>
         <a *ngIf="cur.status === 'DONE' && cur.result_layer"
-           class="result" routerLink="/map">→ Ouvrir la carte résultat</a>
+           class="result" routerLink="/map" [queryParams]="{ couche: cur.result_layer }">→ Ouvrir la carte résultat</a>
       </ng-container>
       <ng-template #noJob><p class="hint">Aucun traitement en cours.</p></ng-template>
 
@@ -162,7 +162,7 @@
         <li *ngFor="let j of jobs(); trackBy: trackJob">
           <span class="badge" [class]="j.status.toLowerCase()">{{ statusLabel(j.status) }}</span>
           <span class="jlabel">{{ j.params['grandeur'] }} {{ jobPeriodLabel(j) }} · {{ j.params['indicator'] }}</span>
-          <a *ngIf="j.result_layer" routerLink="/map" class="link">carte</a>
+          <a *ngIf="j.result_layer" routerLink="/map" [queryParams]="{ couche: j.result_layer }" class="link">carte</a>
         </li>
         <li *ngIf="!jobs().length" class="hint">Aucun job.</li>
       </ul>

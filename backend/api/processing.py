@@ -12,10 +12,13 @@ Sécurité : les identifiants de couche sont passés en paramètres liés (jamai
 concaténés) ; seuls les noms d'opérations du registre sont exécutables.
 """
 import contextvars
+import logging
 
 from django.db import connection, transaction
 
 from .models import Feature, Layer
+
+logger = logging.getLogger(__name__)
 
 
 class ProcessingError(Exception):
@@ -128,7 +131,11 @@ def run_operation(name: str, input_layers: list[Layer], params: dict,
         raise
     except Exception as exc:  # SQL/PostGIS
         out.delete()
-        raise ProcessingError(f"Échec du traitement : {exc}") from exc
+        # Le détail PostgreSQL reste côté serveur : jargon et détail interne pour l'utilisateur.
+        logger.warning("Échec SQL du traitement %s : %s", name, exc)
+        raise ProcessingError(
+            "Échec du traitement PostGIS : vérifiez les couches et les paramètres."
+        ) from exc
     finally:
         _auth_header_var.reset(token)
     return out

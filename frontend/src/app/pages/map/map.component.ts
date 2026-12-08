@@ -3,6 +3,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import OLMap from 'ol/Map';
 import View from 'ol/View';
@@ -48,6 +49,8 @@ const PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2
 export class MapComponent implements AfterViewInit, OnDestroy {
   private api = inject(ApiService);
   private topbarActions = inject(TopbarActionsService);
+  private route = inject(ActivatedRoute);
+  private requestedHandled = false;
 
   @ViewChild('mapEl', { static: true }) mapEl!: ElementRef<HTMLDivElement>;
   @ViewChild('popupEl', { static: true }) popupEl!: ElementRef<HTMLDivElement>;
@@ -153,7 +156,20 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
   // ── Couches ──────────────────────────────────────────────────────────────
   loadLayers(): void {
-    this.api.getLayers().subscribe((l) => this.layers.set(l));
+    this.api.getLayers().subscribe((l) => {
+      this.layers.set(l);
+      this.activateRequestedLayer(l);
+    });
+  }
+
+  /** Lien « /map?couche=<id> » (page Météo) : active la couche demandée, une seule fois. */
+  private activateRequestedLayer(layers: LayerMeta[]): void {
+    const id = Number(this.route.snapshot.queryParamMap.get('couche'));
+    if (!Number.isInteger(id) || id <= 0 || this.requestedHandled) return;
+    const layer = layers.find((l) => l.id === id);
+    if (!layer) return;
+    this.requestedHandled = true;
+    if (!this.active.has(id)) this.toggleLayer(layer);
   }
 
   isActive(id: number): boolean {
