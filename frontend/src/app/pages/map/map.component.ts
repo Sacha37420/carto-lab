@@ -3,6 +3,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import OLMap from 'ol/Map';
 import View from 'ol/View';
@@ -48,6 +49,8 @@ const PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2
 export class MapComponent implements AfterViewInit, OnDestroy {
   private api = inject(ApiService);
   private topbarActions = inject(TopbarActionsService);
+  private route = inject(ActivatedRoute);
+  private requestedHandled = false;
 
   @ViewChild('mapEl', { static: true }) mapEl!: ElementRef<HTMLDivElement>;
   @ViewChild('popupEl', { static: true }) popupEl!: ElementRef<HTMLDivElement>;
@@ -153,7 +156,20 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
   // ── Couches ──────────────────────────────────────────────────────────────
   loadLayers(): void {
-    this.api.getLayers().subscribe((l) => this.layers.set(l));
+    this.api.getLayers().subscribe((l) => {
+      this.layers.set(l);
+      this.activateRequestedLayer(l);
+    });
+  }
+
+  /** Lien « /map?couche=<id> » (page Météo) : active la couche demandée, une seule fois. */
+  private activateRequestedLayer(layers: LayerMeta[]): void {
+    const id = Number(this.route.snapshot.queryParamMap.get('couche'));
+    if (!Number.isInteger(id) || id <= 0 || this.requestedHandled) return;
+    const layer = layers.find((l) => l.id === id);
+    if (!layer) return;
+    this.requestedHandled = true;
+    if (!this.active.has(id)) this.toggleLayer(layer);
   }
 
   isActive(id: number): boolean {
@@ -248,23 +264,31 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   exportGeoJSON(): void {
     const first = [...this.active.values()][0];
     if (!first) { this.error.set('Activez une couche à exporter.'); return; }
-    this.api.getLayerGeoJSON(first.meta.id).subscribe((gj) => {
-      const blob = new Blob([JSON.stringify(gj)], { type: 'application/geo+json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${first.meta.name}.geojson`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+    this.api.getLayerGeoJSON(first.meta.id).subscribe({
+      next: (gj) => {
+        const blob = new Blob([JSON.stringify(gj)], { type: 'application/geo+json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${first.meta.name}.geojson`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      },
+      error: (e) => this.error.set(e?.error?.detail ?? 'Téléchargement impossible. Réessayez.'),
     });
   }
 
   deleteLayer(layer: LayerMeta, ev: Event): void {
     ev.stopPropagation();
     if (!confirm(`Supprimer la couche « ${layer.name} » ?`)) return;
-    this.api.deleteLayer(layer.id).subscribe(() => {
-      const a = this.active.get(layer.id);
-      if (a) { this.map.removeLayer(a.olLayer); this.active.delete(layer.id); this.activeVersion.update((v) => v + 1); }
-      this.loadLayers();
+    this.error.set(''); this.message.set('');
+    this.api.deleteLayer(layer.id).subscribe({
+      next: () => {
+        const a = this.active.get(layer.id);
+        if (a) { this.map.removeLayer(a.olLayer); this.active.delete(layer.id); this.activeVersion.update((v) => v + 1); }
+        this.loadLayers();
+      },
+      // Ex. stockage injoignable (502) : la couche est gardée, il faut le dire.
+      error: (e) => this.error.set(e?.error?.detail ?? `La couche « ${layer.name} » n'a pas pu être supprimée. Réessayez.`),
     });
   }
 
@@ -291,10 +315,14 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   unpublish(layer: LayerMeta, ev: Event): void {
     ev.stopPropagation();
     if (!confirm(`Dépublier « ${layer.name} » (la table QGIS sera supprimée) ?`)) return;
-    this.api.unpublishLayer(layer.id).subscribe(() => {
-      this.publishInfo.set(null);
-      this.message.set(`« ${layer.name} » dépubliée.`);
-      this.loadLayers();
+    this.error.set(''); this.message.set('');
+    this.api.unpublishLayer(layer.id).subscribe({
+      next: () => {
+        this.publishInfo.set(null);
+        this.message.set(`« ${layer.name} » dépubliée.`);
+        this.loadLayers();
+      },
+      error: (e) => this.error.set(e?.error?.detail ?? `« ${layer.name} » n'a pas pu être dépubliée. Réessayez.`),
     });
   }
 

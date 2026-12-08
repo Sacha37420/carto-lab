@@ -1,4 +1,5 @@
 import json
+import math
 
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -8,6 +9,7 @@ from rest_framework.response import Response
 
 from django.contrib.gis.geos import GEOSGeometry
 from django.db import transaction
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 
 from .models import Department, Feature, Job, Layer, MeteoCredential, Recipe, UserRecord
@@ -413,6 +415,9 @@ class MeteoOptionsView(APIView):
         })
 
 
+METEO_YEAR_MIN = 1950   # borne basse du formulaire de la page Météo
+
+
 def _meteo_key_of(user) -> str:
     """Clé Météo-France en clair du coffre de `user`, ou `''`.
 
@@ -496,17 +501,48 @@ class MeteoJobLaunchView(APIView):
             return Response(
                 {'detail': "L'année de fin doit être postérieure ou égale à l'année de début."},
                 status=status.HTTP_400_BAD_REQUEST)
+        # Mêmes bornes que le formulaire (1950), jusqu'à l'année en cours : une année hors
+        # bornes partait au worker (une requête DPClim par année et par station).
+        if year_start < METEO_YEAR_MIN or year_end > timezone.now().year:
+            return Response(
+                {'detail': f"Années de {METEO_YEAR_MIN} à {timezone.now().year}."},
+                status=status.HTTP_400_BAD_REQUEST)
+        try:
+            n_classes = int(d.get('n_classes', 5))
+            max_stations = d.get('max_stations')
+            if max_stations is not None:
+                max_stations = int(max_stations)
+                if isinstance(d.get('max_stations'), bool) or max_stations < 1:
+                    raise ValueError
+        except (TypeError, ValueError):
+            return Response({'detail': "Nombre de classes ou de stations invalide."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        # Un paramètre d'indicateur illisible ne se voyait qu'après le téléchargement de
+        # toutes les stations (quota consommé, chaque calcul en échec) : refusé dès ici.
+        indicator_params = d.get('indicator_params', {})
+        if not isinstance(indicator_params, dict):
+            return Response({'detail': "Paramètres de l'indicateur invalides."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        for p in ind_mod.INDICATORS[d['indicator']]['params']:
+            if p.get('type') == 'number' and p['name'] in indicator_params:
+                try:
+                    ok = math.isfinite(float(indicator_params[p['name']]))
+                except (TypeError, ValueError):
+                    ok = False
+                if not ok:
+                    return Response({'detail': f"« {p['label']} » : nombre attendu."},
+                                    status=status.HTTP_400_BAD_REQUEST)
 
         params = {
             'grandeur': d['grandeur'],
             'year_start': year_start,
             'year_end': year_end,
             'indicator': d['indicator'],
-            'indicator_params': d.get('indicator_params', {}),
+            'indicator_params': indicator_params,
             'classification': d.get('classification', 'quantiles'),
-            'n_classes': int(d.get('n_classes', 5)),
+            'n_classes': n_classes,
             'ramp': d.get('ramp', 'YlOrRd'),
-            'max_stations': d.get('max_stations'),
+            'max_stations': max_stations,
             'quality_thresholds': d.get('quality_thresholds', {}),
         }
         job = Job.objects.create(

@@ -41,16 +41,25 @@ export class ProcessingComponent implements OnInit {
   recipeName = '';
 
   ngOnInit(): void {
-    this.api.getProcessings().subscribe((o) => this.operations.set(o));
+    this.api.getProcessings().subscribe({
+      next: (o) => this.operations.set(o),
+      error: () => this.err.set('Impossible de charger la liste des traitements. Rechargez la page.'),
+    });
     this.reloadLayers();
     this.reloadRecipes();
   }
 
   reloadLayers(): void {
-    this.api.getLayers().subscribe((l) => this.layers.set(l));
+    this.api.getLayers().subscribe({
+      next: (l) => this.layers.set(l),
+      error: () => this.err.set('Impossible de charger les couches. Rechargez la page.'),
+    });
   }
   reloadRecipes(): void {
-    this.api.getRecipes().subscribe((r) => this.recipes.set(r));
+    this.api.getRecipes().subscribe({
+      next: (r) => this.recipes.set(r),
+      error: () => this.err.set('Impossible de charger les recettes. Rechargez la page.'),
+    });
   }
 
   onOpChange(): void {
@@ -161,6 +170,10 @@ export class ProcessingComponent implements OnInit {
 
   deleteRecipe(r: Recipe): void {
     if (!confirm(`Supprimer la recette « ${r.name} » ?`)) return;
-    this.api.deleteRecipe(r.id).subscribe(() => this.reloadRecipes());
+    this.err.set(''); this.msg.set('');
+    this.api.deleteRecipe(r.id).subscribe({
+      next: () => this.reloadRecipes(),
+      error: (e) => this.err.set(e?.error?.detail ?? `La recette « ${r.name} » n'a pas pu être supprimée. Réessayez.`),
+    });
   }
 }

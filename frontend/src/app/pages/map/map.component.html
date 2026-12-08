@@ -4,10 +4,10 @@
   <aside class="panel" [class.open]="panelOpen()">
     <section class="block">
       <h3>Importer une couche</h3>
-      <input type="file" (change)="onFile($event)"
+      <input type="file" aria-label="Fichier de la couche" (change)="onFile($event)"
              accept=".geojson,.json,.gpkg,.kml,.kmz,.gml,.zip,.csv,.tif,.tiff" />
-      <input type="text" placeholder="Nom de la couche" [(ngModel)]="uploadName" />
-      <input type="number" placeholder="CRS source (EPSG) — si absent du fichier"
+      <input type="text" placeholder="Nom de la couche" aria-label="Nom de la couche" [(ngModel)]="uploadName" />
+      <input type="number" placeholder="CRS source (EPSG) — si absent du fichier" aria-label="CRS source (EPSG), si absent du fichier"
              [(ngModel)]="uploadSrid" />
       <button (click)="upload()" [disabled]="!selectedFile || importing()">
         {{ importing() ? 'Import en cours…' : 'Importer' }}
@@ -40,7 +40,7 @@
             <button *ngIf="l.published_qgis" (click)="showPublishInfo(l, $event)">Infos QGIS</button>
             <button *ngIf="l.published_qgis" class="unpub" (click)="unpublish(l, $event)">Dépublier</button>
           </div>
-          <button class="del" (click)="deleteLayer(l, $event)" title="Supprimer">✕</button>
+          <button class="del" (click)="deleteLayer(l, $event)" title="Supprimer" [attr.aria-label]="'Supprimer la couche ' + l.name">✕</button>
         </li>
         <li *ngIf="!layers().length" class="empty">Aucune couche. Importez un fichier.</li>
       </ul>
@@ -48,7 +48,7 @@
 
     <section class="block">
       <h3>CRS d'affichage</h3>
-      <select [ngModel]="displayCrs" (ngModelChange)="changeDisplayCrs($event)">
+      <select aria-label="CRS d'affichage" [ngModel]="displayCrs" (ngModelChange)="changeDisplayCrs($event)">
         <option *ngFor="let c of displayCrsOptions" [value]="c.srid">{{ c.label }}</option>
       </select>
       <p class="hint" *ngIf="cursor() as c">
@@ -65,10 +65,10 @@
     <section class="block">
       <h3>Convertir un point</h3>
       <div class="grid2">
-        <input type="number" placeholder="X / lon" [(ngModel)]="tp.x" />
-        <input type="number" placeholder="Y / lat" [(ngModel)]="tp.y" />
-        <input type="number" placeholder="De (EPSG)" [(ngModel)]="tp.from" />
-        <input type="number" placeholder="Vers (EPSG)" [(ngModel)]="tp.to" />
+        <input type="number" placeholder="X / lon" aria-label="X ou longitude" [(ngModel)]="tp.x" />
+        <input type="number" placeholder="Y / lat" aria-label="Y ou latitude" [(ngModel)]="tp.y" />
+        <input type="number" placeholder="De (EPSG)" aria-label="CRS de départ (EPSG)" [(ngModel)]="tp.from" />
+        <input type="number" placeholder="Vers (EPSG)" aria-label="CRS d'arrivée (EPSG)" [(ngModel)]="tp.to" />
       </div>
       <button (click)="runTransform()">Convertir</button>
       <p class="ok" *ngIf="tpResult() as tr">
@@ -98,7 +98,7 @@
 <!-- ── Infos de connexion QGIS (OGC API – Features) ────────────────────── -->
 <div class="modal-backdrop" *ngIf="publishInfo() as info" (click)="closePublishInfo()">
   <div class="modal" (click)="$event.stopPropagation()">
-    <button class="close" (click)="closePublishInfo()">✕</button>
+    <button class="close" (click)="closePublishInfo()" aria-label="Fermer">✕</button>
     <h3>Accès QGIS — OGC API – Features</h3>
 
     <p class="note">
@@ -133,7 +133,7 @@
 
 <!-- Popup d'attributs -->
 <div #popupEl class="ol-popup" [class.hidden]="!popupProps()">
-  <button class="close" (click)="closePopup()">✕</button>
+  <button class="close" (click)="closePopup()" aria-label="Fermer les attributs">✕</button>
   <table *ngIf="popupProps() as props">
     <tr *ngFor="let e of propEntries(props)">
       <th>{{ e.k }}</th><td>{{ e.v }}</td>

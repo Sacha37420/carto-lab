@@ -49,21 +49,21 @@
       </div>
       <p class="err" *ngIf="keyErr()">{{ keyErr() }}</p>
 
-      <label>Grandeur</label>
-      <select [(ngModel)]="form.grandeur">
+      <label for="mf-grandeur">Grandeur</label>
+      <select id="mf-grandeur" [(ngModel)]="form.grandeur">
         <option *ngFor="let g of opts.grandeurs" [value]="g.key">{{ g.label }} ({{ g.unit }})</option>
       </select>
 
-      <label>Année {{ form.periodMode ? 'de début' : '' }}</label>
-      <input type="number" [(ngModel)]="form.year" min="1950" max="2025" />
+      <label for="mf-annee">Année {{ form.periodMode ? 'de début' : '' }}</label>
+      <input id="mf-annee" type="number" [(ngModel)]="form.year" min="1950" [max]="anneeMax" />
 
       <label>
         <input type="checkbox" [(ngModel)]="form.periodMode" />
         Période (plusieurs années)
       </label>
       <ng-container *ngIf="form.periodMode">
-        <label>Année de fin</label>
-        <input type="number" [(ngModel)]="form.yearEnd" min="1950" max="2025" />
+        <label for="mf-annee-fin">Année de fin</label>
+        <input id="mf-annee-fin" type="number" [(ngModel)]="form.yearEnd" min="1950" [max]="anneeMax" />
         <p class="hint">
           Une période interroge Météo-France une fois par année <strong>et</strong> par
           station : le traitement est proportionnellement plus long qu'une année seule.
@@ -71,39 +71,39 @@
         </p>
       </ng-container>
 
-      <label>Indicateur</label>
-      <select [(ngModel)]="form.indicator" (ngModelChange)="onIndicatorChange()">
+      <label for="mf-indicateur">Indicateur</label>
+      <select id="mf-indicateur" [(ngModel)]="form.indicator" (ngModelChange)="onIndicatorChange()">
         <option *ngFor="let i of opts.indicators" [value]="i.name">{{ i.label }}</option>
       </select>
 
       <ng-container *ngFor="let p of indicatorParamDefs">
-        <label>{{ p.label }}</label>
-        <input [type]="p.type === 'number' ? 'number' : 'text'" [(ngModel)]="indicatorParams[p.name]" />
+        <label [attr.for]="'mf-param-' + p.name">{{ p.label }}</label>
+        <input [id]="'mf-param-' + p.name" [type]="p.type === 'number' ? 'number' : 'text'" [(ngModel)]="indicatorParams[p.name]" />
       </ng-container>
 
       <div class="two">
         <div>
-          <label>Classification</label>
-          <select [(ngModel)]="form.classification">
+          <label for="mf-classification">Classification</label>
+          <select id="mf-classification" [(ngModel)]="form.classification">
             <option *ngFor="let c of opts.classifications" [value]="c">{{ c }}</option>
           </select>
         </div>
         <div>
-          <label>Nb de classes</label>
-          <input type="number" [(ngModel)]="form.n_classes" min="2" max="8" />
+          <label for="mf-classes">Nb de classes</label>
+          <input id="mf-classes" type="number" [(ngModel)]="form.n_classes" min="2" max="8" />
         </div>
       </div>
 
       <div class="two">
         <div>
-          <label>Rampe de couleurs</label>
-          <select [(ngModel)]="form.ramp">
+          <label for="mf-rampe">Rampe de couleurs</label>
+          <select id="mf-rampe" [(ngModel)]="form.ramp">
             <option *ngFor="let r of opts.ramps" [value]="r">{{ r }}</option>
           </select>
         </div>
         <div>
-          <label>Max stations <span class="sec">(démo)</span></label>
-          <input type="number" [(ngModel)]="form.max_stations" min="1" placeholder="toutes" />
+          <label for="mf-stations">Max stations <span class="sec">(démo)</span></label>
+          <input id="mf-stations" type="number" [(ngModel)]="form.max_stations" min="1" placeholder="toutes" />
         </div>
       </div>
 
@@ -115,27 +115,27 @@
       </p>
       <div class="two">
         <div>
-          <label>Complétude min. <span class="sec">(0–1, ex. 0.9 = 90 %)</span></label>
-          <input type="number" [(ngModel)]="qualityForm.min_completeness"
+          <label for="mf-completude">Complétude min. <span class="sec">(0–1, ex. 0.9 = 90 %)</span></label>
+          <input id="mf-completude" type="number" [(ngModel)]="qualityForm.min_completeness"
                  min="0" max="1" step="0.05" placeholder="aucun seuil" />
         </div>
         <div>
-          <label>Trou max <span class="sec">(heures)</span></label>
-          <input type="number" [(ngModel)]="qualityForm.max_gap_hours" min="0" placeholder="aucun seuil" />
+          <label for="mf-trou">Trou max <span class="sec">(heures)</span></label>
+          <input id="mf-trou" type="number" [(ngModel)]="qualityForm.max_gap_hours" min="0" placeholder="aucun seuil" />
         </div>
       </div>
       <div class="two">
         <div>
-          <label>Relevés max au même datetime</label>
-          <input type="number" [(ngModel)]="qualityForm.max_same_datetime" min="0" placeholder="aucun seuil" />
+          <label for="mf-meme-date">Relevés max au même datetime</label>
+          <input id="mf-meme-date" type="number" [(ngModel)]="qualityForm.max_same_datetime" min="0" placeholder="aucun seuil" />
         </div>
         <div>
-          <label>Duplicatas de datetime max</label>
-          <input type="number" [(ngModel)]="qualityForm.max_duplicates" min="0" placeholder="aucun seuil" />
+          <label for="mf-doublons">Duplicatas de datetime max</label>
+          <input id="mf-doublons" type="number" [(ngModel)]="qualityForm.max_duplicates" min="0" placeholder="aucun seuil" />
         </div>
       </div>
 
-      <button (click)="launch()" [disabled]="current()?.status === 'RUNNING' || current()?.status === 'PENDING'">
+      <button (click)="launch()" [disabled]="launching() || current()?.status === 'RUNNING' || current()?.status === 'PENDING'">
         Lancer la construction
       </button>
       <p class="err" *ngIf="err()">{{ err() }}</p>
@@ -145,11 +145,11 @@
     <section class="card">
       <h3>Progression</h3>
       <ng-container *ngIf="current() as cur; else noJob">
-        <div class="status" [class]="cur.status.toLowerCase()">{{ cur.status }}</div>
+        <div class="status" [class]="cur.status.toLowerCase()">{{ statusLabel(cur.status) }}</div>
         <div class="bar"><div class="fill" [style.width.%]="cur.progress"></div></div>
         <p class="msg">{{ cur.message || '…' }}</p>
         <a *ngIf="cur.status === 'DONE' && cur.result_layer"
-           class="result" routerLink="/map">→ Ouvrir la carte résultat</a>
+           class="result" routerLink="/map" [queryParams]="{ couche: cur.result_layer }">→ Ouvrir la carte résultat</a>
       </ng-container>
       <ng-template #noJob><p class="hint">Aucun traitement en cours.</p></ng-template>
 
@@ -160,9 +160,9 @@
       </p>
       <ul class="jobs" *ngIf="!jobsError()">
         <li *ngFor="let j of jobs(); trackBy: trackJob">
-          <span class="badge" [class]="j.status.toLowerCase()">{{ j.status }}</span>
+          <span class="badge" [class]="j.status.toLowerCase()">{{ statusLabel(j.status) }}</span>
           <span class="jlabel">{{ j.params['grandeur'] }} {{ jobPeriodLabel(j) }} · {{ j.params['indicator'] }}</span>
-          <a *ngIf="j.result_layer" routerLink="/map" class="link">carte</a>
+          <a *ngIf="j.result_layer" routerLink="/map" [queryParams]="{ couche: j.result_layer }" class="link">carte</a>
         </li>
         <li *ngIf="!jobs().length" class="hint">Aucun job.</li>
       </ul>
