@@ -248,23 +248,31 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   exportGeoJSON(): void {
     const first = [...this.active.values()][0];
     if (!first) { this.error.set('Activez une couche à exporter.'); return; }
-    this.api.getLayerGeoJSON(first.meta.id).subscribe((gj) => {
-      const blob = new Blob([JSON.stringify(gj)], { type: 'application/geo+json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${first.meta.name}.geojson`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+    this.api.getLayerGeoJSON(first.meta.id).subscribe({
+      next: (gj) => {
+        const blob = new Blob([JSON.stringify(gj)], { type: 'application/geo+json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${first.meta.name}.geojson`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      },
+      error: (e) => this.error.set(e?.error?.detail ?? 'Téléchargement impossible. Réessayez.'),
     });
   }
 
   deleteLayer(layer: LayerMeta, ev: Event): void {
     ev.stopPropagation();
     if (!confirm(`Supprimer la couche « ${layer.name} » ?`)) return;
-    this.api.deleteLayer(layer.id).subscribe(() => {
-      const a = this.active.get(layer.id);
-      if (a) { this.map.removeLayer(a.olLayer); this.active.delete(layer.id); this.activeVersion.update((v) => v + 1); }
-      this.loadLayers();
+    this.error.set(''); this.message.set('');
+    this.api.deleteLayer(layer.id).subscribe({
+      next: () => {
+        const a = this.active.get(layer.id);
+        if (a) { this.map.removeLayer(a.olLayer); this.active.delete(layer.id); this.activeVersion.update((v) => v + 1); }
+        this.loadLayers();
+      },
+      // Ex. stockage injoignable (502) : la couche est gardée, il faut le dire.
+      error: (e) => this.error.set(e?.error?.detail ?? `La couche « ${layer.name} » n'a pas pu être supprimée. Réessayez.`),
     });
   }
 
@@ -291,10 +299,14 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   unpublish(layer: LayerMeta, ev: Event): void {
     ev.stopPropagation();
     if (!confirm(`Dépublier « ${layer.name} » (la table QGIS sera supprimée) ?`)) return;
-    this.api.unpublishLayer(layer.id).subscribe(() => {
-      this.publishInfo.set(null);
-      this.message.set(`« ${layer.name} » dépubliée.`);
-      this.loadLayers();
+    this.error.set(''); this.message.set('');
+    this.api.unpublishLayer(layer.id).subscribe({
+      next: () => {
+        this.publishInfo.set(null);
+        this.message.set(`« ${layer.name} » dépubliée.`);
+        this.loadLayers();
+      },
+      error: (e) => this.error.set(e?.error?.detail ?? `« ${layer.name} » n'a pas pu être dépubliée. Réessayez.`),
     });
   }
 

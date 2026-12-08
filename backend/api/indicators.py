@@ -228,7 +228,7 @@ def _integral_negative(cols, main, params, dated):
     return neg
 
 
-@indicator('integral_absolue', 'Intégrale à seuil (absolue)', params=_SEUIL_PARAM)
+@indicator('integral_absolue', 'Intégrale à seuil (nette : positive − négative)', params=_SEUIL_PARAM)
 def _integral_absolue(cols, main, params, dated):
     if len(dated) < 2:
         return None

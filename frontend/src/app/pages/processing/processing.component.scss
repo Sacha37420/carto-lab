@@ -104,6 +104,8 @@
 }
 
 button.del {
+  min-width: 44px;     /* cible tactile 44 × 44 */
+  min-height: 44px;
   background: transparent;
   border: none;
   color: var(--text-mute);
@@ -112,7 +114,7 @@ button.del {
   &:hover { color: var(--danger); }
 }
 .r-actions button {
-  min-height: 36px;
+  min-height: 44px;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);

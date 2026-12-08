@@ -12,8 +12,8 @@
     <!-- ── Composer une opération ─────────────────────────────────────── -->
     <section class="card">
       <h3>1. Opération</h3>
-      <label>Traitement</label>
-      <select [(ngModel)]="op" (ngModelChange)="onOpChange()">
+      <label for="proc-op">Traitement</label>
+      <select id="proc-op" [(ngModel)]="op" (ngModelChange)="onOpChange()">
         <option [ngValue]="null" disabled>— choisir —</option>
         <option *ngFor="let o of operations()" [ngValue]="o">{{ o.label }}</option>
       </select>
@@ -52,13 +52,13 @@
       <ol class="steps" *ngIf="draft().length; else noStep">
         <li *ngFor="let s of draft(); let i = index">
           <span>{{ stepSummary(s) }}</span>
-          <button class="del" (click)="removeStep(i)" title="Tronquer ici">✕</button>
+          <button class="del" (click)="removeStep(i)" title="Tronquer ici" [attr.aria-label]="'Retirer l’étape ' + (i + 1) + ' et les suivantes'">✕</button>
         </li>
       </ol>
       <ng-template #noStep><p class="hint">Aucune étape. Composez une opération puis « Ajouter à la recette ».</p></ng-template>
 
-      <label>Nom de la recette</label>
-      <input type="text" [(ngModel)]="recipeName" placeholder="Ex. Zone tampon dissoute" />
+      <label for="proc-recette">Nom de la recette</label>
+      <input id="proc-recette" type="text" [(ngModel)]="recipeName" placeholder="Ex. Zone tampon dissoute" />
       <div class="actions">
         <button (click)="saveRecipe(true)"  [disabled]="running() || !draft().length">Enregistrer & exécuter</button>
         <button class="secondary" (click)="saveRecipe(false)" [disabled]="running() || !draft().length">Enregistrer seulement</button>

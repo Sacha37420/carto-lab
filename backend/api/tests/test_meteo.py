@@ -178,6 +178,30 @@ class LancementTests(LabTestCase):
         self.delay.assert_not_called()
         self.assertEqual(self.redis.data, {})                 # la clé n'a même pas été déposée
 
+    def test_bornes_des_annees_et_nombres_controles_par_l_api(self):
+        # Le formulaire borne les années et les nombres ; l'API refuse aussi, sans erreur 500.
+        annee = datetime.now(timezone.utc).year
+        cas = [
+            {**CORPS, 'year_start': 1800},
+            {**CORPS, 'year_start': 0},
+            {**CORPS, 'year_end': annee + 1},
+            {**CORPS, 'n_classes': 'cinq'},
+            {**CORPS, 'max_stations': 'toutes'},
+            {**CORPS, 'max_stations': -1},
+            {**CORPS, 'indicator': 'count_above', 'indicator_params': {'threshold': ''}},
+            {**CORPS, 'indicator': 'count_above', 'indicator_params': {'threshold': 'nan'}},
+            {**CORPS, 'indicator_params': ['threshold']},
+        ]
+        for corps in cas:
+            with self.subTest(corps=corps):
+                self.assertEqual(self.lancer(corps).status_code, 400)
+        self.assert_rien_lance()
+        self.assertEqual(self.lancer({**CORPS, 'year_start': 1950, 'year_end': annee, 'max_stations': '3',
+                                      'indicator': 'count_above', 'indicator_params': {'threshold': '25'}}
+                                     ).status_code, 202)
+        self.assertEqual(Job.objects.get().params['max_stations'], 3)
+        self.assertEqual(Job.objects.get().params['indicator_params'], {'threshold': '25'})
+
     def test_la_cle_ne_va_ni_en_base_ni_dans_la_tache_ni_dans_la_reponse(self):
         resp = self.lancer({**CORPS, 'year_end': 2024, 'max_stations': 3,
                             'quality_thresholds': {'min_completeness': 0.8}})

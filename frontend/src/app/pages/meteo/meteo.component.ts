@@ -37,6 +37,10 @@ export class MeteoComponent implements OnInit, OnDestroy {
   keyBusy = signal(false);
   keyErr = signal('');
 
+  /** Dernière année proposée : l'année en cours (le serveur refuse au-delà). */
+  readonly anneeMax = new Date().getFullYear();
+  launching = signal(false);   // pas de double lancement pendant l'envoi
+
   form = {
     grandeur: 'temperature',
     year: 2020,
@@ -141,6 +145,7 @@ export class MeteoComponent implements OnInit, OnDestroy {
       this.err.set("L'année de fin doit être postérieure ou égale à l'année de début.");
       return;
     }
+    this.launching.set(true);
     this.api.launchMeteoJob({
       grandeur: this.form.grandeur,
       year_start: this.form.year,
@@ -153,8 +158,8 @@ export class MeteoComponent implements OnInit, OnDestroy {
       max_stations: this.form.max_stations,
       quality_thresholds: { ...this.qualityForm },
     }).subscribe({
-      next: (job) => { this.current.set(job); this.reloadJobs(); this.startPoll(job.id); },
-      error: (e) => { this.err.set(e?.error?.detail ?? 'Échec du lancement.'); },
+      next: (job) => { this.launching.set(false); this.current.set(job); this.reloadJobs(); this.startPoll(job.id); },
+      error: (e) => { this.launching.set(false); this.err.set(e?.error?.detail ?? 'Échec du lancement.'); },
     });
   }
 
@@ -173,6 +178,11 @@ export class MeteoComponent implements OnInit, OnDestroy {
   private stopPoll(): void { if (this.poll) { clearInterval(this.poll); this.poll = null; } }
 
   trackJob(_: number, j: Job): number { return j.id; }
+
+  /** Libellé français d'un état de traitement (l'API rend PENDING, RUNNING, DONE, ERROR). */
+  statusLabel(status: string): string {
+    return ({ PENDING: 'En attente', RUNNING: 'En cours', DONE: 'Terminé', ERROR: 'Échec' } as Record<string, string>)[status] ?? status;
+  }
 
   /** Affiche la période d'un job dans « Jobs récents ». Tolère les jobs
    * historiques dont les `params` figés en base n'ont que l'ancienne clé
