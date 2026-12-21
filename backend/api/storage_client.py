@@ -41,7 +41,7 @@ def upload(auth_header: str, relative_path: str, fileobj, filename: str, content
         # Message fixe : le texte d'une exception `requests` porte l'URL interne demandée.
         raise StorageClientError(f'storage injoignable ({type(exc).__name__}).') from exc
     if resp.status_code != 201:
-        raise StorageClientError(f'Upload storage échoué (HTTP {resp.status_code}) : {resp.text[:200]}')
+        raise StorageClientError(f'Upload storage échoué (HTTP {resp.status_code}).')
     return resp.json()
 
 

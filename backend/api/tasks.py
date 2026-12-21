@@ -257,5 +257,8 @@ def build_meteo_choropleth(self, job_id: int, key_token: str, params: dict):
         job.set_state(status=Job.DONE, progress=100,
                       message=f"Carte « {title} » créée ({result.feature_count} polygones, "
                               f"{len(usable)} stations).")
-    except Exception as exc:
+    except MeteoError as exc:
         job.set_state(status=Job.ERROR, message=str(exc))
+    except Exception:
+        # Message fixe : la liste des jobs est commune au groupe, une erreur interne ne s'y affiche pas.
+        job.set_state(status=Job.ERROR, message="Erreur interne lors de la construction de la carte.")

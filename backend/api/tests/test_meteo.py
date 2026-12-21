@@ -473,6 +473,14 @@ class TacheTests(LabTestCase):
                 self.assertEqual(Layer.objects.count(), 0)
                 self.assertEqual(self.redis.data, {})                  # clé toujours retirée
 
+    def test_erreur_interne_message_fixe(self):
+        def casse(client):
+            client.authenticate = mock.Mock(side_effect=RuntimeError('http://storage.interne:8000/secret'))
+        job = self.executer(prepare=casse)
+        self.assertEqual(job.status, 'ERROR')
+        self.assertIn('Erreur interne', job.message)
+        self.assertNotIn('storage.interne', job.message)
+
     def test_attente_sur_quota(self):
         job = mock.Mock()
         appels = mock.Mock(side_effect=[MeteoQuotaError('429', retry_after_seconds=40), 'ok'])
