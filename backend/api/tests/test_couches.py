@@ -285,6 +285,14 @@ class RasterTests(LabTestCase):
         self.assertEqual(chemin.count('/'), 1)
         self.assertNotIn('..', chemin)
 
+    def test_le_nom_du_fichier_est_neutralise_dans_le_chemin_storage(self):
+        # « ? » et « # » coupaient l'URL storage de lecture et de suppression.
+        self.assertEqual(self.importer(nom='carte ?v=1#a.tif').status_code, 201)
+        layer = Layer.objects.get()
+        self.assertRegex(layer.raster_path, r'^rasters/[0-9a-f]{32}-carte_v_1_a\.tif$')
+        self.assertEqual(self.alice.delete(f'/api/layers/{layer.pk}/').status_code, 204)
+        self.assertEqual(self.storage.files, {})
+
     def test_raster_deja_absent_de_storage_la_couche_part_quand_meme(self):
         layer = Layer.objects.create(name='R', layer_type='raster', raster_path='rasters/perdu.tif')
         self.assertEqual(self.alice.delete(f'/api/layers/{layer.pk}/').status_code, 204)

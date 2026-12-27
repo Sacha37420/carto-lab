@@ -12,6 +12,7 @@ temporaire avec un nom généré), aucune exécution du contenu importé.
 """
 import csv as csv_module
 import os
+import re
 import tempfile
 import zipfile
 
@@ -292,7 +293,10 @@ def _import_raster(uploaded_file, name: str, owner_email: str = '', auth_header:
             }
 
         tmp.seek(0)
-        relative_path = f'rasters/{uuid4().hex}-{original_name}'
+        # Nom neutralisé : il entre tel quel dans l'URL storage (lecture, suppression), où
+        # « ? », « # » ou « %2F » changeaient le fichier désigné.
+        safe_name = re.sub(r'[^A-Za-z0-9._-]+', '_', original_name).lstrip('.') or 'raster.tif'
+        relative_path = f'rasters/{uuid4().hex}-{safe_name}'
         result = storage_client.upload(
             auth_header, relative_path, tmp, original_name,
             getattr(uploaded_file, 'content_type', '') or 'image/tiff',
