@@ -117,6 +117,9 @@ services:
     networks:
       - dev-net   # pour atteindre l'instance PostGIS partagée (postgis:5432)
       - carto-net # pour rester joignable par oauth2-proxy-ogc
+    labels:
+      # Accès QGIS aux données réelles : hors des essais /dev-<uid> (scripts/lib/preview.py du lab).
+      lab.essai: "non"
 
   # ──────────────────────────────────────────────────────────────────────────
   # oauth2-proxy devant pg_featureserv — même cloisonnement que code-server :
@@ -162,6 +165,7 @@ services:
       - carto-net
     labels:
       caddy: "${DOMAIN}"
+      lab.essai: "non"   # client Keycloak et adresse à lui
       caddy.handle_path: "/${OGC_SERVICE_PATH:-carto-ogc}/*"
       caddy.handle_path.reverse_proxy: "{{upstreams 4180}}"
       caddy.handle_path.reverse_proxy.header_down: "Location ^/$ /${OGC_SERVICE_PATH:-carto-ogc}/"

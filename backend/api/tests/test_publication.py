@@ -2,8 +2,13 @@
 ``carto_public``, seul schéma que voit le rôle en lecture seule de
 pg_featureserv. Les noms de table et de colonne viennent de données
 utilisateur (nom de couche, clés d'attributs) : ils doivent être neutralisés."""
+import os
+import subprocess
+import sys
+
 from django.conf import settings
 from django.db import connection
+from django.test import SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 
 from api.models import Layer
@@ -164,3 +169,21 @@ class PublicationTests(LabTestCase):
             self.assertEqual(self.alice.delete(f'/api/layers/{autre.pk}/').status_code, 204)
         self.assertFalse([q for q in requetes if 'DROP TABLE' in q['sql'].upper()])
         self.assertEqual(tables_publiques(), [self.table])
+
+
+class ReglagesEssaiTests(SimpleTestCase):
+    """Un essai du lab (/dev-<uid>) ne doit écrire ni dans carto_public ni sur le rôle carto_reader."""
+
+    def _reglages(self, schema):
+        code = ('from config import settings as s; '
+                'print(s.CARTO_PUBLIC_SCHEMA, s.CARTO_READER_USER, bool(s.CARTO_READER_PASSWORD))')
+        env = {**os.environ, 'DB_SCHEMA': schema, 'DB_USER': 'dev_x', 'CARTO_READER_USER': 'carto_reader',
+               'CARTO_READER_PASSWORD': 'x'}
+        return subprocess.run([sys.executable, '-c', code], env=env, cwd=settings.BASE_DIR, check=True,
+                              capture_output=True, text=True).stdout.split()
+
+    def test_en_service(self):
+        self.assertEqual(self._reglages('carto_lab'), ['carto_public', 'carto_reader', 'True'])
+
+    def test_en_essai(self):
+        self.assertEqual(self._reglages('carto_lab__essai'), ['carto_lab__essai', 'dev_x', 'False'])

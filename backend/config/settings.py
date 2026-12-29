@@ -115,6 +115,12 @@ METEOFRANCE_MIN_INTERVAL = config('METEOFRANCE_MIN_INTERVAL', default=1.2, cast=
 CARTO_PUBLIC_SCHEMA = 'carto_public'
 CARTO_READER_USER = config('CARTO_READER_USER', default='carto_reader')
 CARTO_READER_PASSWORD = config('CARTO_READER_PASSWORD', default='')
+if '__' in DB_SCHEMA:
+    # Essai du lab (/dev-<uid>, schéma `carto_lab__…`) : carto_public et le rôle carto_reader sont ceux de
+    # l'app EN SERVICE. L'essai publie dans son propre schéma et ne touche à aucun rôle (0006 ne fait rien).
+    CARTO_PUBLIC_SCHEMA = DB_SCHEMA
+    CARTO_READER_USER = DATABASES['default']['USER']
+    CARTO_READER_PASSWORD = ''
 # Chemin Caddy du service pg_featureserv (derrière oauth2-proxy) et URL publique.
 OGC_SERVICE_PATH = config('OGC_SERVICE_PATH', default='carto-ogc')
 DOMAIN = config('DOMAIN', default='')
