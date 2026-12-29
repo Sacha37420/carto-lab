@@ -13,7 +13,7 @@ from django.db import connection, transaction
 
 from .models import Layer
 
-SCHEMA = 'carto_public'
+SCHEMA = settings.CARTO_PUBLIC_SCHEMA
 RESERVED = {'fid', 'geom'}
 MAX_COLS = 100
 
